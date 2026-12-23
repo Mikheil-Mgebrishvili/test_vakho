@@ -13,11 +13,11 @@ stats(1,2) = "paper"
 stats(1,3) = "replication"
 !r = 1
 
-subroutine addstat(string %name, scalar !paper, scalar !value)
+subroutine addstat(string nm, scalar paperv, scalar valv)
   !r = !r + 1
-  stats(!r,1) = %name
-  stats(!r,2) = !paper
-  stats(!r,3) = !value
+  stats(!r,1) = nm
+  stats(!r,2) = paperv
+  stats(!r,3) = valv
 endsub
 
 series diff = gdp_e - gdp_i
@@ -73,9 +73,9 @@ series phi = 0.75 + 0.70*(@obsnum - 1)/199
 series lam = (@obsnum - 1)/199
 series rho = 0.30 + 0.30*(@obsnum - 1)/199
 
-subroutine savefig(string %g)
-  %f = %out + %g + ".png"
-  {%g}.save(t=png, dpi=150) "{%f}"
+subroutine savefig(string gname)
+  %f = %out + gname + ".png"
+  {gname}.save(t=png, dpi=150) "{%f}"
 endsub
 
 series lstar = 1/(1 + phi^2)

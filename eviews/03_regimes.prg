@@ -27,8 +27,8 @@ for !k = 1 to 8
   sm_v(!k) = 1 + @mod(!k-1, 2)
 next
 
-' transition matrix (trans) and initial distribution (init) from p
-subroutine system(vector p)
+' transition matrix (ptran) and initial distribution (init) from p
+subroutine setsystem(vector p)
   matrix(2,2) pmm
   matrix(2,2) pvv
   pmm(1,1) = p(1)
@@ -48,16 +48,16 @@ subroutine system(vector p)
   matrix(8,8) trans
   vector(8) init
   for !a = 1 to 8
-    init(!a) = em(sm_l(!a))*pmm(sm_l(!a), sm_m(!a))*ev(sm_v(!a))
+    pinit(!a) = em(sm_l(!a))*pmm(sm_l(!a), sm_m(!a))*ev(sm_v(!a))
     for !b = 1 to 8
       if sm_l(!b) = sm_m(!a) then
-        trans(!a,!b) = pmm(sm_m(!a), sm_m(!b))*pvv(sm_v(!a), sm_v(!b))
+        ptran(!a,!b) = pmm(sm_m(!a), sm_m(!b))*pvv(sm_v(!a), sm_v(!b))
       else
-        trans(!a,!b) = 0
+        ptran(!a,!b) = 0
       endif
     next
   next
-  matrix transT = @transpose(trans)
+  matrix ptranT = @transpose(ptran)
 endsub
 
 ' n x 8 log densities (without the 2*pi constant) from theta
@@ -73,32 +73,32 @@ subroutine logdens(vector th, matrix ld)
   next
 endsub
 
-' Hamilton filter; fills filt and pred (8 x n) and loglik
+' Hamilton filter; fills filt and fpred (8 x n) and loglik
 subroutine hamilton(matrix ld)
   matrix densT = @transpose(@exp(ld))
   matrix(8, !n) filt
-  matrix(8, !n) pred
+  matrix(8, !n) fpred
   scalar loglik = -0.5*!n*@log(2*@acos(-1))
   vector prior = init
   for !t = 1 to !n
-    colplace(pred, prior, !t)
+    colplace(fpred, prior, !t)
     vector dcol = @columnextract(densT, !t)
     vector joint = @emult(prior, dcol)
     !c = @sum(joint)
     loglik = loglik + @log(!c)
     vector fcol = joint/!c
     colplace(filt, fcol, !t)
-    prior = transT*fcol
+    prior = ptranT*fcol
   next
 endsub
 
 ' Carter-Kohn backward sampling of states into st
-subroutine backward
+subroutine drawstates
   vector(!n) st
   for !t = !n to 1 step -1
     vector w = @columnextract(filt, !t)
     if !t < !n then
-      vector tc = @columnextract(trans, st(!t+1))
+      vector tc = @columnextract(ptran, st(!t+1))
       w = @emult(w, tc)
     endif
     !target = @rnd*@sum(w)
@@ -132,6 +132,12 @@ subroutine lprior(vector th, scalar out)
   endif
 endsub
 
+matrix ldm
+matrix ldcur
+matrix ldnew
+vector zz
+vector zmode
+
 ' log posterior in natural parameters z = (theta(1..k), p(1..4))
 subroutine lpost(scalar out, vector z)
   vector(5) th0
@@ -151,7 +157,7 @@ subroutine lpost(scalar out, vector z)
   if !bad = 1 or lpr <= -1e10 then
     out = -1e10
   else
-    call system(p0)
+    call setsystem(p0)
     call logdens(th0, ldm)
     call hamilton(ldm)
     out = loglik + lpr
@@ -181,7 +187,7 @@ subroutine objective(scalar obj, vector x)
   call lpost(obj, zz)
 endsub
 
-subroutine estimate(series y, string %tag)
+subroutine runmcmc(series y, string tag)
   smpl 1947q2 2009q3
   vector yall
   stom(y, yall)
@@ -227,8 +233,8 @@ subroutine estimate(series y, string %tag)
       hess(!j,!i) = hess(!i,!j)
     next
   next
-  matrix cov = @inverse(-1*hess)
-  matrix omega = @subextract(cov, 1, 1, !kk, !kk)
+  matrix vcv = @inverse(-1*hess)
+  matrix omega = @subextract(vcv, 1, 1, !kk, !kk)
   matrix chol = @cholesky(omega)
 
   vector(5) theta
@@ -241,7 +247,7 @@ subroutine estimate(series y, string %tag)
   next
 
   !nkeep = @floor((!draws - 1)/!thin) + 1
-  matrix(!draws, 9) draws_{%tag}
+  matrix(!draws, 9) draws_{tag}
   matrix(!n, !nkeep) plow
   matrix(!n, !nkeep) pvol
   !scale = 0.5
@@ -252,12 +258,12 @@ subroutine estimate(series y, string %tag)
 
   for !it = 1 to !burn + !draws
     if @mod(!it, 500) = 0 then
-      statusline {%tag}: iteration {!it}
+      statusline {tag}: iteration {!it}
     endif
     ' 1. states
-    call system(pr)
+    call setsystem(pr)
     call hamilton(ldcur)
-    call backward
+    call drawstates
 
     ' 2. transition probabilities (Beta proposal, MH for the initial state)
     matrix(2,2) cm
@@ -301,10 +307,10 @@ subroutine estimate(series y, string %tag)
     for !i = 1 to !kk
       eps(!i) = @nrnd
     next
-    vector move = chol*eps
+    vector mstep = chol*eps
     vector prop = theta
     for !i = 1 to !kk
-      prop(!i) = theta(!i) + !scale*move(!i)
+      prop(!i) = theta(!i) + !scale*mstep(!i)
     next
     scalar lpnew
     call lprior(prop, lpnew)
@@ -334,21 +340,21 @@ subroutine estimate(series y, string %tag)
     else
       !d = !it - !burn
       for !i = 1 to 5
-        draws_{%tag}(!d, !i) = theta(!i)
+        draws_{tag}(!d, !i) = theta(!i)
       next
       for !i = 1 to 4
-        draws_{%tag}(!d, 5 + !i) = pr(!i)
+        draws_{tag}(!d, 5 + !i) = pr(!i)
       next
       if @mod(!d - 1, !thin) = 0 then
         !keep = !keep + 1
-        call system(pr)
+        call setsystem(pr)
         call hamilton(ldcur)
         vector smo = @columnextract(filt, !n)
         for !t = !n to 1 step -1
           if !t < !n then
-            vector pnext = @columnextract(pred, !t+1)
+            vector pnext = @columnextract(fpred, !t+1)
             vector rat = @ediv(smo, pnext)
-            vector back = trans*rat
+            vector back = ptran*rat
             vector fnow = @columnextract(filt, !t)
             smo = @emult(fnow, back)
           endif
@@ -358,7 +364,7 @@ subroutine estimate(series y, string %tag)
       endif
     endif
   next
-  scalar accept_{%tag} = !accepted/!draws
+  scalar accept_{tag} = !accepted/!draws
 
   ' 5%, 50%, 95% of the smoothed probabilities
   for %kind low vol
@@ -369,18 +375,18 @@ subroutine estimate(series y, string %tag)
         vector rowv = @transpose(@rowextract(p{%kind}, !t))
         qvec(!t) = @quantile(rowv, !qv)
       next
-      series {%kind}{!q}_{%tag}
-      mtos(qvec, {%kind}{!q}_{%tag}, s_est)
+      series {%kind}{!q}_{tag}
+      mtos(qvec, {%kind}{!q}_{tag}, s_est)
     next
   next
 endsub
 
 !ar = 1
-call estimate(gdp_e, "e")
-call estimate(gdp_c, "c")
+call runmcmc(gdp_e, "e")
+call runmcmc(gdp_c, "c")
 !ar = 0
-call estimate(gdp_e, "eiid")
-call estimate(gdp_c, "ciid")
+call runmcmc(gdp_e, "eiid")
+call runmcmc(gdp_c, "ciid")
 
 ' ---- Table 1
 table(40,6) table1
@@ -409,10 +415,10 @@ table1.save(t=csv) "{%f}"
 show table1
 
 ' ---- Figures 8, 9 and the iid check
-subroutine regimefig(string %g, string %list)
+subroutine regimefig(string gname, string slist)
   smpl s_est
-  group gr_{%g} {%list}
-  freeze({%g}) gr_{%g}.line
+  group gr_{gname} {slist}
+  freeze({gname}) gr_{gname}.line
   %start = ""
   for !t = 2 to !T
     if @elem(recession, @otod(!t)) = 1 then
@@ -422,16 +428,16 @@ subroutine regimefig(string %g, string %list)
       %end = @otod(!t)
     else
       if %start <> "" then
-        {%g}.draw(shade, bottom) {%start} {%end}
+        {gname}.draw(shade, bottom) {%start} {%end}
         %start = ""
       endif
     endif
   next
   if %start <> "" then
-    {%g}.draw(shade, bottom) {%start} {%end}
+    {gname}.draw(shade, bottom) {%start} {%end}
   endif
-  %f = %out + %g + ".png"
-  {%g}.save(t=png, dpi=150) "{%f}"
+  %f = %out + gname + ".png"
+  {gname}.save(t=png, dpi=150) "{%f}"
 endsub
 
 call regimefig("fig8", "low1_c low2_c low3_c low2_e")
