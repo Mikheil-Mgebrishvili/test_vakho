@@ -45,8 +45,8 @@ subroutine setsystem(vector p)
   em(2) = 1 - em(1)
   ev(1) = (1 - p(4))/(2 - p(3) - p(4))
   ev(2) = 1 - ev(1)
-  matrix(8,8) trans
-  vector(8) init
+  matrix(8,8) ptran
+  vector(8) pinit
   for !a = 1 to 8
     pinit(!a) = em(sm_l(!a))*pmm(sm_l(!a), sm_m(!a))*ev(sm_v(!a))
     for !b = 1 to 8
@@ -79,7 +79,7 @@ subroutine hamilton(matrix ld)
   matrix(8, !n) filt
   matrix(8, !n) fpred
   scalar loglik = -0.5*!n*@log(2*@acos(-1))
-  vector prior = init
+  vector prior = pinit
   for !t = 1 to !n
     colplace(fpred, prior, !t)
     vector dcol = @columnextract(densT, !t)
