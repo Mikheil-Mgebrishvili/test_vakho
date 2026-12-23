@@ -5,14 +5,17 @@
 close @wf
 wfcreate(wf=gdp, page=q) q 1947q1 2009q3
 for %s gdp gdpc1 gnp nicur cofc gdpdef
-  import "{%raw}{%s}.csv" @id @date(observation_date) @destid @date
+  %file = %raw + %s + ".csv"
+  import %file @id @date(observation_date) @destid @date
   rename {%s}_20091222 {%s}
 next
 
 pagecreate(page=m) m 1854m12 2009m11
-import "{%raw}unrate.csv" @id @date(observation_date) @destid @date
+%file = %raw + "unrate.csv"
+import %file @id @date(observation_date) @destid @date
 rename unrate_20091222 unrate
-import "{%raw}usrec.csv" @id @date(observation_date) @destid @date
+%file = %raw + "usrec.csv"
+import %file @id @date(observation_date) @destid @date
 
 pageselect q
 copy(c=a) m\unrate q\unrate

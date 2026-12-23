@@ -4,4 +4,5 @@ __pycache__/
 paper/*.pdf
 .pytest_cache/
 
-eviews/output/
+eviews/output/*
+!eviews/output/.gitkeep

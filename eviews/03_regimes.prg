@@ -5,7 +5,6 @@
 ' Filter state k = 1..8 is (m_t, m_{t-1}, v_t).
 %root = @runpath
 %out = %root + "output\"
-shell(h) cmd /c mkdir "{%out}"
 
 !draws = 100000
 !burn = 10000
@@ -411,7 +410,7 @@ for %tag e c eiid ciid
   next
 next
 %f = %out + "table1"
-table1.save(t=csv) "{%f}"
+table1.save(t=csv) %f
 show table1
 
 ' ---- Figures 8, 9 and the iid check
@@ -437,7 +436,7 @@ subroutine regimefig(string gname, string slist)
     {gname}.draw(shade, bottom) {%start} {%end}
   endif
   %f = %out + gname + ".png"
-  {gname}.save(t=png, dpi=150) "{%f}"
+  {gname}.save(t=png, dpi=150) %f
 endsub
 
 call regimefig("fig8", "low1_c low2_c low3_c low2_e")
@@ -445,4 +444,4 @@ call regimefig("fig9", "vol1_c vol2_c vol3_c vol2_e")
 call regimefig("fig8_iid", "low1_ciid low2_ciid low3_ciid low2_eiid")
 smpl 1947q2 2009q3
 %f = %root + "output\gdp_replication"
-wfsave "{%f}"
+wfsave %f

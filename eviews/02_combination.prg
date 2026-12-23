@@ -1,7 +1,6 @@
 ' Figures 1-7 and the statistics quoted in the text. Run 01_data.prg first.
 %root = @runpath
 %out = %root + "output\"
-shell(h) cmd /c mkdir "{%out}"
 
 pageselect q
 smpl 1947q2 2009q3
@@ -52,7 +51,7 @@ call addstat("residual std, GDP_E", 2.95, eq_e.@se)
 call addstat("R2 on d(unemployment), GDP_I", 0.50, eq_i.@r2)
 call addstat("residual std, GDP_I", 2.81, eq_i.@se)
 %f = %out + "text_statistics"
-stats.save(t=csv) "{%f}"
+stats.save(t=csv) %f
 show stats
 
 ' ---- Figure 7
@@ -65,7 +64,7 @@ smpl 1947q2 2009q3
 graph fig7.merge fig7a fig7b
 fig7.align(1,1,1)
 %f = %out + "fig7.png"
-fig7.save(t=png, dpi=150) "{%f}"
+fig7.save(t=png, dpi=150) %f
 
 ' ---- Figures 1-6 on a plotting grid
 pagecreate(page=grid) u 200
@@ -75,7 +74,7 @@ series rho = 0.30 + 0.30*(@obsnum - 1)/199
 
 subroutine savefig(string gname)
   %f = %out + gname + ".png"
-  {gname}.save(t=png, dpi=150) "{%f}"
+  {gname}.save(t=png, dpi=150) %f
 endsub
 
 series lstar = 1/(1 + phi^2)
