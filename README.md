@@ -26,6 +26,7 @@ The downloaded series are committed in `data/raw/`, so it runs offline.
 | `src/msmodel.py` | Regime-switching model, Metropolis-within-Gibbs sampler |
 | `src/run_regimes.py` | Table 1, Figures 8–9, no-AR robustness check |
 | `output/` | Results |
+| `eviews/` | EViews version (not yet run) |
 
 ## Data
 

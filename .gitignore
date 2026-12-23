@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 paper/*.pdf
 .pytest_cache/
+
+eviews/output/
