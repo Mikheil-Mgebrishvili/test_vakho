@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .venv/
 paper/*.pdf
+.pytest_cache/

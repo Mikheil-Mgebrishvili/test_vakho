@@ -1,0 +1,20 @@
+statistic,paper,replication
+std(GDP_E - GDP_I),1.930,1.938
+std(GDP_E),4.200,4.117
+std(GDP_I),4.200,4.170
+"numerator N, eq. 8",-1.870,-1.878
+"denominator D, eq. 8",-0.610,-0.610
+"lambda*, rho=0",0.450,0.452
+"lambda*, benchmark",0.410,0.414
+"sigma_E, rho=0.0",1.430,1.434
+"sigma_I, rho=0.0",1.300,1.304
+"sigma_E, rho=0.45",1.920,1.930
+"sigma_I, rho=0.45",1.750,1.755
+"sigma_E, rho=0.6",2.250,2.260
+"sigma_I, rho=0.6",2.050,2.054
+"sigma_E, rho=0.7",2.600,2.604
+"sigma_I, rho=0.7",2.360,2.368
+"R2 on d(unemployment), GDP_E",0.500,0.503
+"residual std, GDP_E",2.950,2.915
+"R2 on d(unemployment), GDP_I",0.500,0.541
+"residual std, GDP_I",2.810,2.813
